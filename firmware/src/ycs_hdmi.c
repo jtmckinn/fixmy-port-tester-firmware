@@ -4,11 +4,11 @@
  * type-c" columns). Every numbered row in that table cross-checks against
  * the Type-C page lane layout in ycs_connectors.c.
  * Scan slots per HDMI pin (slot numbers are Type-C scan array indices):
- *   1 tx2+ ->5   2 tx2- ->6   3 gnd group ->18  4 cc2 ->17  5 d+ ->12
- *   6 d- ->13   7 sbu2 ->14   8 gnd group ->18  9 rx1- ->11 10 rx1+ ->10
+ *   1 tx2+ ->5   2 tx2- ->6   3 shared ->18  4 cc2 ->17  5 d+ ->12
+ *   6 d- ->13   7 sbu2 ->14   8 isolated (inferred GND?)  9 rx1- ->11 10 rx1+ ->10
  *   11 rx2+ ->0 (A11, measured)  12 rx2- ->1
- *   13 gnd group ->18  14 sbu1 ->2  15 d- ->3  16 d+ ->4
- *   17 cc1 ->16  18 gnd group ->18  19 tx1- ->8
+ *   13 shared ->18  14 sbu1 ->2  15 d- ->3  16 d+ ->4
+ *   17 cc1 ->16  18 shared ->18  19 tx1- ->8
  * The previous table had both screen column blocks mirrored and routed
  * slot 19, which does not exist in the 19-element scan array. */
 #include "ycs_hdmi.h"
@@ -20,11 +20,17 @@
 
 #define YCS_HDMI_SLOT_NONE 0xFFU
 
-/* HDMI pins shorted to the breakout's GND/VBUS net light the shared
- * group slot together (technician table rows 3, 8, 13, 18). */
+/* Modified breakout: HDMI 8 shield was isolated from the VBUS test net.
+ * Pins 3/13/18 still share slot 18; HDMI 8 is not measured. */
 static uint8_t is_ground_group_pin(uint8_t pin)
 {
-    return pin == 3U || pin == 8U || pin == 13U || pin == 18U;
+    return pin == 3U || pin == 13U || pin == 18U;
+}
+
+static uint8_t is_expected_shared_voltage(float millivolts)
+{
+    /* Technician-observed post-isolation baseline: 0.947 V +/- 0.100 V. */
+    return millivolts >= 847.0f && millivolts <= 1047.0f;
 }
 
 static const uint8_t scan_slot[19] = {
@@ -61,8 +67,13 @@ static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
     if (volts >= YCS_RESULT_OVERLOAD_V) {
         return 0xF800U;
     }
+    if (pin == 8U) {
+        /* Inferred shield ground, not an ADC result. */
+        return 0x2EE8U;
+    }
     if (is_ground_group_pin(pin)) {
-        return is_ground_sense(millivolts) ? 0x2EE8U : 0xFFE0U;
+        return (is_ground_sense(millivolts) ||
+                is_expected_shared_voltage(millivolts)) ? 0x2EE8U : 0xFFE0U;
     }
     if (is_ground(millivolts)) {
         return 0xF800U;
@@ -131,7 +142,7 @@ void ycs_hdmi_draw(void)
             }
             uint16_t y = (uint16_t)(49U + row * 20U);
             char reading[5];
-            char display[6];
+            char display[7];
             char pin_number[3];
             const char *name = signal_name[pin - 1U];
             const uint8_t slot = ycs_hdmi_scan_slot(pin);
@@ -145,7 +156,13 @@ void ycs_hdmi_draw(void)
             uint8_t n = 0U;
             reading_text(millivolts, reading);
             uint8_t open = reading[1] == 'O' && reading[2] == 'L';
-            if (scan_valid && (is_ground_group_pin(pin) ?
+            if (scan_valid && pin == 8U) {
+                display[0] = 'G';
+                display[1] = 'N';
+                display[2] = 'D';
+                display[3] = '?';
+                n = 4U;
+            } else if (scan_valid && (is_ground_group_pin(pin) ?
                        is_ground_sense(millivolts) : is_ground(millivolts))) {
                 display[0] = ' ';
                 display[1] = 'G';
@@ -159,6 +176,10 @@ void ycs_hdmi_draw(void)
             } else {
                 for (uint8_t j = 0U; j < 5U; ++j) {
                     display[n++] = reading[j];
+                }
+                if (scan_valid && is_ground_group_pin(pin) &&
+                    is_expected_shared_voltage(millivolts)) {
+                    display[n++] = '?';
                 }
             }
             display[n] = '\0';
