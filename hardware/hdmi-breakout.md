@@ -60,6 +60,31 @@ The adapter maker warns against connecting an ordinary USB cable while the
 adapter is plugged into an HDMI device. For diode measurements, the HDMI
 device under test should be unpowered.
 
+## Technician modification: isolated HDMI pin 8 (2026-12-18)
+
+![Functional isolation diagram](hdmi-breakout-isolation.svg)
+
+**Physical photo evidence:** The technician supplied a photograph of the **back of the Mozzwald board**, with a red annotation `cut trace near 9`. The marked point is near the **printed 9** in the center pin-mapping table (not necessarily the numbered side test hole 9). The image shows the PCB silkscreen, through-hole test points and the marked cut area, but **does not establish the exact copper net or prove electrical isolation on its own**. The original uploaded photograph is not yet stored in this Git repository; the SVG above is a functional illustration, **not a photograph or trace-accurate PCB layout**.
+
+**Reported live electrical observations (technician, not independently reproduced here):**
+
+- Before modification, HDMI 3, 8, 13 and 18 all displayed the same VBUS-associated slot 18 reading; grounding the group yielded approximately **0.394 V**.
+- The technician cut the trace associated with **HDMI pin 8** to isolate that contact from the common measurement net. Following the cut, the remaining **HDMI 3/13/18** group read approximately **0.947 V**.
+- HDMI 8 is now **disconnected from that scan path**. The firmware must **not** report the slot 18 value as a physical measurement of HDMI 8.
+- The 0.947 V observation is a post-cut baseline for this tester/adapter combination, not an established universal pass/fail threshold.
+
+**Interpretation and CFW display policy for this modified adapter:**
+
+| HDMI contact | What is electrically measured | Display policy |
+| --- | --- | --- |
+| 3, 13, 18 | One shared scan-slot-18 value; not three independent measurements | Show the **actual voltage** with trailing `?` and green background when **0.847–1.047 V inclusive** (e.g. `0.947?`). Below **0.400 V**, show green `GND`. Otherwise show the measured value, yellow outside nominal range (except existing overload handling). |
+| 8 (D0 shield) | **Not measured** after trace cut | After a valid scan show **green `GND?`**. This is an **assumption about intended shield ground**, not a sensed ground and not proof of continuity to the HDMI device. |
+| 11 (clock shield / RX2+ lane) | Independently mapped to USB-C A11, scan slot 0 | Display its live measurement rather than fabricated `OL`. |
+
+The question mark on pins 3/13/18 means **shared measurement / interpretation uncertainty**; the number is live. On pin 8, `GND?` is **entirely inferred**. A grounded contact elsewhere in the shared 3/13/18 group will affect all three displayed values; the CFW cannot identify which one caused the change.
+
+**Safety/verification:** Do not infer that pin 8 is grounded on a connected device simply because the UI says `GND?`. Confirm the actual cut and lack of continuity from pin 8 to the shared net with the adapter unplugged and tester unpowered. Verify intended HDMI shield continuity separately where needed. The firmware changes are committed to branch `fix/hdmi-pin11-a11-rx2`; hardware display behavior is not yet confirmed on the newly built/flashed revision.
+
 ## Flash status (2026-12-16)
 
 The remap build (`prototype-hdmi-remap-20261215.bin`, SHA-256
