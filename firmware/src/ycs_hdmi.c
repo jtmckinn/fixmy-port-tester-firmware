@@ -6,7 +6,7 @@
  * Scan slots per HDMI pin (slot numbers are Type-C scan array indices):
  *   1 tx2+ ->5   2 tx2- ->6   3 gnd group ->18  4 cc2 ->17  5 d+ ->12
  *   6 d- ->13   7 sbu2 ->14   8 gnd group ->18  9 rx1- ->11 10 rx1+ ->10
- *   11 rx2+ -> none observed (0xFF renders OL)  12 rx2- ->1
+ *   11 rx2+ ->0 (A11, measured)  12 rx2- ->1
  *   13 gnd group ->18  14 sbu1 ->2  15 d- ->3  16 d+ ->4
  *   17 cc1 ->16  18 gnd group ->18  19 tx1- ->8
  * The previous table had both screen column blocks mirrored and routed
@@ -29,7 +29,7 @@ static uint8_t is_ground_group_pin(uint8_t pin)
 
 static const uint8_t scan_slot[19] = {
     5U, 6U, 18U, 17U, 12U, 13U, 14U, 18U, 11U, 10U,
-    YCS_HDMI_SLOT_NONE, 1U, 18U, 2U, 3U, 4U, 16U, 18U, 8U,
+    0U, 1U, 18U, 2U, 3U, 4U, 16U, 18U, 8U,
 };
 static const char *const signal_name[19] = {
     "D2+", "D2S", "D2-", "D1+", "D1S", "D1-", "D0+", "D0S", "D0-",

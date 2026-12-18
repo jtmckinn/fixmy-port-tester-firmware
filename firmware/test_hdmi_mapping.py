@@ -44,14 +44,15 @@ def call(name: str, pin: int) -> int:
 # A3 + Mozzwald HDMI-T824-01). Every numbered row cross-checks against the
 # Type-C page lane layout in ycs_connectors.c. The previous table had both
 # screen column blocks mirrored and used slot 19, which is out of range.
-# Pin 11 (rx2+) had no observed response and renders OL (slot 0xFF).
+# Pin 11 (RX2+) is measured on USB-C A11, scan slot 0.
 # Four VBUS/GND contacts share slot 18.
 slots = [5, 6, 18, 17, 12, 13, 14, 18, 11, 10,
-         255, 1, 18, 2, 3, 4, 16, 18, 8]
+         0, 1, 18, 2, 3, 4, 16, 18, 8]
 for pin, slot in enumerate(slots, 1):
     assert call("ycs_hdmi_scan_slot", pin) == slot, pin
 assert [pin for pin in range(1, 20)
         if call("ycs_hdmi_scan_slot", pin) == 18] == [3, 8, 13, 18]
+assert call("ycs_hdmi_scan_slot", 11) == 0
 for pin in (0, 20, 255):
     assert call("ycs_hdmi_scan_slot", pin) == 255, pin
 
