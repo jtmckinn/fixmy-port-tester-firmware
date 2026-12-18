@@ -46,6 +46,11 @@ static uint8_t is_ground(float millivolts)
     return (double)volts < YCS_RESULT_GROUND_V;
 }
 
+static uint8_t is_ground_sense(float millivolts)
+{
+    return millivolts / 1000.0f < YCS_RESULT_GROUND_SENSE_V;
+}
+
 static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
                                                          float millivolts)
 {
@@ -57,7 +62,7 @@ static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
         return 0xF800U;
     }
     if (is_ground_group_pin(pin)) {
-        return is_ground(millivolts) ? 0x2EE8U : 0xFFE0U;
+        return is_ground_sense(millivolts) ? 0x2EE8U : 0xFFE0U;
     }
     if (is_ground(millivolts)) {
         return 0xF800U;
@@ -140,7 +145,8 @@ void ycs_hdmi_draw(void)
             uint8_t n = 0U;
             reading_text(millivolts, reading);
             uint8_t open = reading[1] == 'O' && reading[2] == 'L';
-            if (scan_valid && is_ground(millivolts)) {
+            if (scan_valid && (is_ground_group_pin(pin) ?
+                       is_ground_sense(millivolts) : is_ground(millivolts))) {
                 display[0] = ' ';
                 display[1] = 'G';
                 display[2] = 'N';
