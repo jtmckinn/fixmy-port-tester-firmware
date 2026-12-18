@@ -58,7 +58,9 @@ for voltage, expected in ((0, 0xF800), (99, 0xF800),
 # group (shared VBUS/GND slot 18); pin 17 is a normal signal pin (CC1).
 for group_pin in (3, 8, 13, 18):
     for voltage, expected in ((0, 0x2EE8), (99, 0x2EE8),
-                              (100, 0xFFE0), (500, 0xFFE0),
+                              (393, 0x2EE8), (394, 0x2EE8),
+                              (399, 0x2EE8), (400, 0xFFE0),
+                              (500, 0xFFE0), (947, 0xFFE0),
                               (10000, 0xF800)):
         assert call("reading_color", group_pin, float(voltage)) == expected, \
             (group_pin, voltage)
