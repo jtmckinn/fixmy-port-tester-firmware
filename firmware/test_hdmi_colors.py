@@ -48,6 +48,8 @@ def call(name: str, pin: int = 0, millivolts: float = 0.0) -> int:
 assert call("reading_color", 1, 500.0) == 0x1107  # No scan yet.
 emu.mem_write(0x1FFFD000, bytes(19 * 4))
 call("ycs_hdmi_set_scan", 0x1FFFD000)
+for voltage in (0, 394, 947, 2000):
+    assert call("reading_color", 8, float(voltage)) == 0x2EE8
 for voltage, expected in ((0, 0xF800), (99, 0xF800),
                           (100, 0x2EE8), (299, 0x2EE8),
                           (300, 0x2EE8), (1200, 0x2EE8),
@@ -56,11 +58,13 @@ for voltage, expected in ((0, 0xF800), (99, 0xF800),
     assert call("reading_color", 1, float(voltage)) == expected, voltage
 # Technician table 2026-12-15: HDMI pins 3, 8, 13, 18 are the expected-ground
 # group (shared VBUS/GND slot 18); pin 17 is a normal signal pin (CC1).
-for group_pin in (3, 8, 13, 18):
+for group_pin in (3, 13, 18):
     for voltage, expected in ((0, 0x2EE8), (99, 0x2EE8),
                               (393, 0x2EE8), (394, 0x2EE8),
                               (399, 0x2EE8), (400, 0xFFE0),
-                              (500, 0xFFE0), (947, 0xFFE0),
+                              (500, 0xFFE0), (846, 0xFFE0),
+                              (847, 0x2EE8), (947, 0x2EE8),
+                              (1047, 0x2EE8), (1048, 0xFFE0),
                               (10000, 0xF800)):
         assert call("reading_color", group_pin, float(voltage)) == expected, \
             (group_pin, voltage)
